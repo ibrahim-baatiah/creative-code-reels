@@ -12,9 +12,10 @@ const damp = THREE.MathUtils.damp
 /**
  * Cinematic camera:
  *  - intro: a wide view over the garden glides down to flower-head height
- *  - scroll / arrow keys / touch: wander deeper into the garden
+ *  - scroll / up + down arrows / two-finger touch: walk forward and back along the path
+ *  - left + right arrows: turn
  *  - the view leans gently toward the cursor
- *  - drag: look around   - mouse move: flowers bend away from the cursor
+ *  - drag: look around, the view turns the way you drag   - mouse move: flowers bend away from the cursor
  *  - click a flower: fly in to explore it; click empty space, scroll, Esc or the button to return
  *  - idle: a very slow drift
  */
@@ -90,7 +91,7 @@ export default function CameraDirector() {
       if (s.drag) {
         const dx = e.clientX - s.drag.x, dy = e.clientY - s.drag.y
         s.moved = Math.max(s.moved, Math.hypot(dx, dy))
-        s.yawT = s.drag.yaw - dx * 0.004
+        s.yawT = s.drag.yaw + dx * 0.004
         s.pitchT = THREE.MathUtils.clamp(s.drag.pitch - dy * 0.003, -0.5, 0.45)
         s.lastInput = live.time
         el.style.cursor = 'grabbing'
@@ -120,8 +121,10 @@ export default function CameraDirector() {
     const onKey = (e) => {
       if (e.key === 'Escape') leaveFocus()
       if (s.intro < 0.98) return
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown') { s.pT = Math.min(1, s.pT + 0.04); leaveFocus() }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') { s.pT = Math.max(0, s.pT - 0.04); leaveFocus() }
+      if (e.key === 'ArrowUp' || e.key === 'PageUp') { s.pT = Math.min(1, s.pT + 0.04); leaveFocus() }
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') { s.pT = Math.max(0, s.pT - 0.04); leaveFocus() }
+      if (e.key === 'ArrowRight') { s.yawT += 0.12; leaveFocus() }
+      if (e.key === 'ArrowLeft') { s.yawT -= 0.12; leaveFocus() }
       s.lastInput = live.time
     }
     let touchY = null
@@ -175,7 +178,7 @@ export default function CameraDirector() {
     // the view follows the cursor slightly, on top of any drag-look
     s.cxS = damp(s.cxS, s.cx, 2, dt)
     s.cyS = damp(s.cyS, s.cy, 2, dt)
-    s.yaw = damp(s.yaw, s.yawT - s.cxS * 0.22, 5, dt)
+    s.yaw = damp(s.yaw, s.yawT + s.cxS * 0.22, 5, dt)
     s.pitch = damp(s.pitch, s.pitchT + s.cyS * 0.1, 5, dt)
     windUniforms.uPointerOn.value = damp(windUniforms.uPointerOn.value, t - s.pointerT < 1.5 ? 1 : 0, 3, dt)
 
